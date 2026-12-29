@@ -1,5 +1,28 @@
-import type { NextFunction, Response, Request } from "express";
+import type {
+  NextFunction,
+  Response,
+  Request,
+  ErrorRequestHandler,
+} from "express";
 import { AppError, NotFoundError } from "../lib/errors.js";
+
+function isExposableClientError(err: unknown): err is { status: number; message: string } {
+  if (typeof err !== "object" || err === null) {
+    return false;
+  }
+
+  if (!("expose" in err) || !("status" in err)) {
+    return false;
+  }
+
+  return (
+    typeof err.expose === "boolean" &&
+    err.expose &&
+    typeof err.status === "number" &&
+    err.status >= 400 &&
+    err.status < 500
+  );
+}
 
 function normalizeError(err: unknown): unknown {
   if (typeof err === "object" && err !== null && "type" in err) {
@@ -18,22 +41,18 @@ function normalizeError(err: unknown): unknown {
       );
     }
   }
+
+  if (isExposableClientError(err)) {
+    return new AppError(err.status, "BAD_REQUEST", "Invalid request");
+  }
+
   return err;
 }
 
-export const notFound = (req: Request, res: Response, next: NextFunction) => {
-  next(
-    new NotFoundError(
-      `the method ${req.method} with a request ${req.url} not found`,
-    ),
-  );
+export const notFound = (req: Request, _res: Response, next: NextFunction) => {
+  next(new NotFoundError(`Route ${req.method} ${req.originalUrl} not found`));
 };
-export const errorHandler = (
-  rawErr: Error,
-  req: any,
-  res: Response,
-  next: NextFunction,
-) => {
+export const errorHandler: ErrorRequestHandler = (rawErr, req, res, next) => {
   if (res.headersSent) {
     next(rawErr);
     return;

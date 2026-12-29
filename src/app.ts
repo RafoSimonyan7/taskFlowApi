@@ -1,4 +1,4 @@
-import express, { Router, type Express, type NextFunction, type RequestHandler } from "express";
+import express, { type RequestHandler } from "express";
 import { errorHandler, notFound } from "./middleware/error-handler.js";
 import { ForbiddenError, NotFoundError } from "./lib/errors.js";
 import { env } from "./config/env.js";
@@ -8,7 +8,6 @@ export const createApp = () => {
 
   app.use(express.json({ limit: "100kb" }));
 
-  // Admin router: its middleware only runs for /admin/* requests
   const adminRouter = express.Router();
 
   const requireAdminKey: RequestHandler = (req, _res, next) => {

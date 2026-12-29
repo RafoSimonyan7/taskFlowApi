@@ -3,7 +3,7 @@ export class AppError extends Error {
     public readonly status: number,
     public readonly code: string,
     public message: string,
-    public readonly details?: string,
+    public readonly details?: unknown,
   ) {
     super(message);
     this.name = new.target.name;
@@ -20,8 +20,9 @@ export class ValidationError extends AppError {
   constructor(
     message = "Resource has validation error",
     code = "VALIDATION_ERROR",
+    details?: unknown,
   ) {
-    super(400, code, message);
+    super(400, code, message, details);
   }
 }
 
