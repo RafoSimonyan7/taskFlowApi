@@ -6,6 +6,7 @@ import http, {
 import { HttpError } from "./error.js";
 import type { Socket } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
+import { sendJson } from "./send-json.js";
 
 type Handler = (
   req: IncomingMessage,
@@ -77,23 +78,6 @@ function readJsonBody(
   });
 }
 
-function sendJson(
-  res: ServerResponse,
-  status: number,
-  body: unknown,
-  extraHeaders?: OutgoingHttpHeaders,
-) {
-  const jsonBody = JSON.stringify(body);
-
-  res
-    .writeHead(status, {
-      "Content-Type": "application/json",
-      "Content-Length": Buffer.byteLength(jsonBody),
-      ...extraHeaders,
-    })
-    .end(jsonBody);
-}
-
 const health: Handler = (
   _req: IncomingMessage,
   res: ServerResponse,
@@ -138,7 +122,6 @@ const routes: Record<string, Partial<Record<string, Handler>>> = {
   "/block": { GET: block },
   "/wait": { GET: wait },
 };
-
 
 const server = http.createServer(
   async (req: IncomingMessage, res: ServerResponse) => {
@@ -222,7 +205,6 @@ server.on("connection", (socket) => {
     );
   });
 });
-
 
 server.listen(3000, () => {
   console.log("server is listening on port 3000");
